@@ -1,0 +1,1310 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mercado Público · Explorer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* ── Tokens ──────────────────────────────────────────────── */
+:root {
+  --bg:        #f5f6f8;
+  --white:     #ffffff;
+  --panel:     #f0f1f4;
+  --border:    #e2e4ea;
+  --border2:   #d0d3dc;
+  --text:      #1a1d26;
+  --sub:       #5a5f72;
+  --faint:     #9299ae;
+  --blue:      #2563eb;
+  --blue-lt:   #dbeafe;
+  --blue-d:    #1d4ed8;
+  --green:     #16a34a;
+  --green-lt:  #dcfce7;
+  --yellow:    #d97706;
+  --yellow-lt: #fef3c7;
+  --red:       #dc2626;
+  --red-lt:    #fee2e2;
+  --purple:    #7c3aed;
+  --purple-lt: #ede9fe;
+  --cyan:      #0891b2;
+  --cyan-lt:   #cffafe;
+
+  --mono: 'JetBrains Mono', monospace;
+  --sans: 'Inter', sans-serif;
+  --r:    8px;
+  --r-sm: 5px;
+  --shadow: 0 1px 3px rgba(0,0,0,.08), 0 1px 2px rgba(0,0,0,.05);
+  --shadow-md: 0 4px 16px rgba(0,0,0,.1);
+}
+
+/* ── Reset ───────────────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { font-size: 15px; }
+body { background: var(--bg); color: var(--text); font-family: var(--sans); min-height: 100vh; line-height: 1.5; }
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+a { color: var(--blue); }
+
+/* ── Header ──────────────────────────────────────────────── */
+header {
+  background: var(--white);
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center;
+  padding: 0 1.5rem; height: 56px; gap: 1.5rem;
+  position: sticky; top: 0; z-index: 100;
+  box-shadow: var(--shadow);
+}
+.brand { display: flex; align-items: center; gap: .6rem; text-decoration: none; flex-shrink: 0; }
+.brand-logo {
+  width: 32px; height: 32px; border-radius: 8px;
+  background: var(--blue); display: flex; align-items: center; justify-content: center;
+  font-size: 16px; flex-shrink: 0;
+}
+.brand-name { font-size: .95rem; font-weight: 700; color: var(--text); }
+.brand-tag  { font-size: .7rem; color: var(--faint); font-weight: 400; }
+
+nav { display: flex; gap: 4px; flex: 1; }
+.nb {
+  background: none; border: none; color: var(--sub);
+  padding: .38rem .85rem; border-radius: var(--r-sm);
+  cursor: pointer; font-family: var(--sans); font-size: .83rem; font-weight: 500;
+  transition: all .12s; white-space: nowrap;
+}
+.nb:hover  { background: var(--panel); color: var(--text); }
+.nb.active { background: var(--blue-lt); color: var(--blue); }
+
+.srv-pill {
+  display: flex; align-items: center; gap: .45rem;
+  font-family: var(--mono); font-size: .65rem; color: var(--sub);
+  padding: .3rem .7rem; background: var(--panel);
+  border: 1px solid var(--border); border-radius: 20px; flex-shrink: 0;
+}
+.sdot {
+  width: 7px; height: 7px; border-radius: 50%;
+  background: var(--border2); flex-shrink: 0; transition: background .3s;
+}
+.sdot.ok    { background: var(--green); box-shadow: 0 0 0 2px var(--green-lt); }
+.sdot.err   { background: var(--red); }
+.sdot.load  { background: var(--yellow); animation: pulse 1.2s infinite; }
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.4} }
+
+/* ── Layout ──────────────────────────────────────────────── */
+.layout {
+  display: grid;
+  grid-template-columns: 300px 1fr;
+  height: calc(100vh - 56px);
+}
+
+/* ── Sidebar ─────────────────────────────────────────────── */
+.sidebar {
+  background: var(--white);
+  border-right: 1px solid var(--border);
+  display: flex; flex-direction: column;
+  overflow-y: auto;
+}
+.sb-section {
+  padding: 1rem 1.1rem;
+  border-bottom: 1px solid var(--border);
+}
+.sb-label {
+  font-size: .68rem; font-weight: 600; color: var(--faint);
+  text-transform: uppercase; letter-spacing: .07em; margin-bottom: .65rem;
+}
+
+/* Organismo selector */
+.org-box {
+  border: 1.5px solid var(--border); border-radius: var(--r); overflow: hidden;
+  background: var(--white); transition: border-color .15s;
+}
+.org-box:focus-within { border-color: var(--blue); }
+
+.org-chip {
+  display: flex; align-items: center; gap: .5rem;
+  padding: .55rem .7rem; background: var(--blue-lt); cursor: default;
+}
+.org-chip-name { font-size: .82rem; font-weight: 600; color: var(--blue); flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.org-chip-code { font-family: var(--mono); font-size: .65rem; color: var(--blue); opacity: .7; flex-shrink: 0; }
+.org-chip-x {
+  background: none; border: none; cursor: pointer; color: var(--blue);
+  opacity: .6; font-size: .9rem; padding: 0 .1rem; transition: opacity .12s; flex-shrink: 0;
+}
+.org-chip-x:hover { opacity: 1; }
+
+.org-input-row {
+  display: flex; align-items: center; gap: .4rem; padding: .5rem .7rem;
+}
+.org-input-row .ic { color: var(--faint); font-size: .9rem; flex-shrink: 0; }
+.org-input-row input {
+  background: none; border: none; color: var(--text);
+  font-family: var(--sans); font-size: .85rem; outline: none; width: 100%;
+}
+.org-input-row input::placeholder { color: var(--faint); }
+
+.org-dropdown {
+  border-top: 1px solid var(--border); max-height: 200px; overflow-y: auto;
+  display: none;
+}
+.org-dropdown.open { display: block; }
+.org-opt {
+  padding: .5rem .75rem; cursor: pointer; font-size: .82rem;
+  transition: background .1s; border-bottom: 1px solid var(--border);
+  display: flex; align-items: baseline; gap: .5rem;
+}
+.org-opt:last-child { border-bottom: none; }
+.org-opt:hover { background: var(--panel); }
+.org-opt .opt-name { flex: 1; }
+.org-opt .opt-code { font-family: var(--mono); font-size: .62rem; color: var(--faint); flex-shrink: 0; }
+.org-hint { padding: .55rem .75rem; font-size: .78rem; color: var(--faint); text-align: center; }
+
+/* Precarga */
+.prefetch-bar {
+  margin-top: .7rem; display: none;
+}
+.prefetch-bar.show { display: block; }
+.pf-header {
+  display: flex; align-items: center; justify-content: space-between;
+  font-size: .72rem; color: var(--sub); margin-bottom: .35rem;
+}
+.pf-header span { font-weight: 500; }
+.pf-track {
+  height: 5px; background: var(--panel); border-radius: 3px; overflow: hidden;
+}
+.pf-fill {
+  height: 100%; background: var(--blue); border-radius: 3px;
+  transition: width .3s ease; width: 0%;
+}
+.pf-fill.done { background: var(--green); }
+
+/* Fields */
+.fg { display: flex; flex-direction: column; gap: .3rem; margin-bottom: .75rem; }
+.fg:last-child { margin-bottom: 0; }
+.fg label { font-size: .72rem; font-weight: 600; color: var(--sub); }
+.fg input, .fg select {
+  width: 100%; padding: .48rem .65rem;
+  border: 1.5px solid var(--border); border-radius: var(--r-sm);
+  background: var(--white); color: var(--text);
+  font-family: var(--sans); font-size: .84rem; outline: none;
+  transition: border-color .15s;
+}
+.fg input:focus, .fg select:focus { border-color: var(--blue); }
+.fg input::placeholder { color: var(--faint); }
+.fg select option { background: var(--white); }
+.fg-row { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; }
+.fg-hint { font-size: .68rem; color: var(--faint); line-height: 1.4; }
+
+/* Buttons */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: .4rem;
+  padding: .52rem 1rem; border-radius: var(--r-sm);
+  font-family: var(--sans); font-size: .84rem; font-weight: 600;
+  cursor: pointer; border: none; transition: all .12s; white-space: nowrap;
+}
+.btn-primary { background: var(--blue); color: white; width: 100%; }
+.btn-primary:hover { background: var(--blue-d); }
+.btn-primary:disabled { opacity: .5; cursor: not-allowed; }
+.btn-ghost { background: var(--panel); color: var(--sub); border: 1px solid var(--border); width: 100%; }
+.btn-ghost:hover { background: var(--border); color: var(--text); }
+.sb-actions { padding: 1rem 1.1rem; display: flex; flex-direction: column; gap: .5rem; margin-top: auto; }
+
+/* ── Content ─────────────────────────────────────────────── */
+.content { display: flex; flex-direction: column; overflow: hidden; }
+
+/* Status bar */
+.statusbar {
+  background: var(--white); border-bottom: 1px solid var(--border);
+  padding: .5rem 1.25rem; display: flex; align-items: center; gap: .6rem;
+  font-size: .75rem; color: var(--sub); min-height: 36px; flex-shrink: 0;
+}
+.statusbar .ic { font-size: .8rem; }
+.statusbar .fuente {
+  margin-left: auto; font-family: var(--mono); font-size: .62rem;
+  padding: .15rem .45rem; background: var(--panel); border-radius: 3px; color: var(--faint);
+}
+
+/* Stats strip */
+.stats-strip {
+  display: flex; border-bottom: 1px solid var(--border); flex-shrink: 0;
+  background: var(--white);
+}
+.stat-block {
+  flex: 1; padding: .65rem 1rem; border-right: 1px solid var(--border);
+  display: flex; align-items: center; gap: .6rem;
+}
+.stat-block:last-child { border-right: none; }
+.stat-val { font-size: 1.3rem; font-weight: 700; line-height: 1; }
+.stat-lbl { font-size: .68rem; color: var(--sub); font-weight: 500; }
+
+/* Table */
+.tbl-wrap { flex: 1; overflow: auto; }
+table { width: 100%; border-collapse: collapse; font-size: .84rem; }
+thead th {
+  position: sticky; top: 0; z-index: 10;
+  background: var(--panel); padding: .55rem 1rem;
+  text-align: left; font-size: .68rem; font-weight: 600;
+  text-transform: uppercase; letter-spacing: .06em; color: var(--sub);
+  border-bottom: 1px solid var(--border); white-space: nowrap;
+}
+tbody tr { border-bottom: 1px solid var(--border); cursor: pointer; transition: background .08s; }
+tbody tr:hover { background: #f8f9fb; }
+tbody tr:last-child { border-bottom: none; }
+td { padding: .65rem 1rem; vertical-align: top; line-height: 1.45; }
+.td-code { font-family: var(--mono); font-size: .72rem; color: var(--blue); white-space: nowrap; font-weight: 500; }
+.td-name { font-weight: 500; max-width: 280px; }
+.td-sub  { font-size: .75rem; color: var(--sub); margin-top: 1px; }
+.td-meta { font-family: var(--mono); font-size: .7rem; color: var(--faint); white-space: nowrap; }
+.td-monto{ font-family: var(--mono); font-size: .75rem; font-weight: 600; white-space: nowrap; }
+.tr-arrow{ color: var(--faint); font-size: .7rem; }
+
+/* Badges */
+.badge {
+  display: inline-block; padding: .18rem .5rem; border-radius: 4px;
+  font-size: .68rem; font-weight: 600; white-space: nowrap;
+}
+.b-publicada,  .b-enviada      { background: var(--blue-lt);   color: var(--blue); }
+.b-adjudicada, .b-aceptada,
+.b-recepcionconforme            { background: var(--green-lt);  color: var(--green); }
+.b-cerrada,    .b-pendiente,
+.b-pendienterecepcion           { background: var(--yellow-lt); color: var(--yellow); }
+.b-desierta,   .b-cancelada    { background: var(--red-lt);    color: var(--red); }
+.b-revocada                     { background: var(--purple-lt); color: var(--purple); }
+.b-suspendida, .b-enviadaproveedor { background: var(--cyan-lt); color: var(--cyan); }
+.b-default                      { background: var(--panel);     color: var(--sub); }
+
+/* Empty / Error */
+.empty {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: .7rem; padding: 5rem 2rem; color: var(--sub); text-align: center;
+}
+.empty .big { font-size: 3rem; opacity: .3; }
+.empty h3 { font-size: 1rem; font-weight: 600; color: var(--text); }
+.empty p { font-size: .84rem; max-width: 320px; line-height: 1.6; }
+.empty code {
+  font-family: var(--mono); font-size: .75rem;
+  background: var(--panel); padding: .15rem .45rem; border-radius: 4px; color: var(--blue);
+}
+
+/* Skeleton */
+.sk { height: 12px; border-radius: 4px;
+  background: linear-gradient(90deg, var(--panel) 25%, var(--border) 50%, var(--panel) 75%);
+  background-size: 200% 100%; animation: shimmer 1.4s infinite; }
+@keyframes shimmer { 0%{background-position:-200% 0} 100%{background-position:200% 0} }
+
+/* Tabs */
+.tab { display: none; }
+.tab.active { display: flex; flex-direction: column; height: calc(100vh - 56px); }
+
+/* ── Modal ───────────────────────────────────────────────── */
+.overlay {
+  display: none; position: fixed; inset: 0;
+  background: rgba(15,20,35,.45); z-index: 500;
+  align-items: center; justify-content: center; padding: 1.25rem;
+  backdrop-filter: blur(3px);
+}
+.overlay.open { display: flex; }
+.modal {
+  background: var(--white); border-radius: 12px;
+  box-shadow: var(--shadow-md); border: 1px solid var(--border);
+  max-width: 680px; width: 100%; max-height: 88vh; overflow-y: auto;
+  animation: popIn .16s ease;
+}
+@keyframes popIn { from{transform:scale(.97);opacity:0} to{transform:scale(1);opacity:1} }
+.modal-head {
+  padding: 1rem 1.25rem; border-bottom: 1px solid var(--border);
+  display: flex; align-items: flex-start; justify-content: space-between; gap: .75rem;
+  position: sticky; top: 0; background: var(--white); z-index: 10; border-radius: 12px 12px 0 0;
+}
+.modal-head-left { display: flex; flex-direction: column; gap: .2rem; }
+.modal-code { font-family: var(--mono); font-size: .72rem; color: var(--blue); font-weight: 500; }
+.modal-title { font-size: 1rem; font-weight: 700; color: var(--text); line-height: 1.3; }
+.btn-close {
+  background: var(--panel); border: 1px solid var(--border); color: var(--sub);
+  width: 28px; height: 28px; border-radius: 6px; cursor: pointer; font-size: .9rem; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center; transition: all .12s;
+}
+.btn-close:hover { background: var(--border); color: var(--text); }
+
+.modal-body { padding: 1.25rem; }
+.m-section { margin-bottom: 1.25rem; }
+.m-section-title {
+  font-size: .7rem; font-weight: 600; color: var(--faint);
+  text-transform: uppercase; letter-spacing: .07em; margin-bottom: .65rem;
+}
+.m-grid { display: grid; grid-template-columns: 1fr 1fr; gap: .85rem; }
+.m-field { display: flex; flex-direction: column; gap: .2rem; }
+.m-field.full { grid-column: 1/-1; }
+.m-label { font-size: .68rem; font-weight: 600; color: var(--faint); text-transform: uppercase; letter-spacing: .06em; }
+.m-value { font-size: .88rem; color: var(--text); line-height: 1.5; }
+.m-value.mono { font-family: var(--mono); font-size: .78rem; }
+.m-value.big  { font-size: 1.1rem; font-weight: 700; color: var(--blue); }
+
+.items-section {
+  background: var(--panel); border: 1px solid var(--border); border-radius: var(--r); overflow: hidden;
+}
+.items-section table { font-size: .78rem; }
+.items-section thead th { background: var(--border); }
+.items-header {
+  padding: .55rem .85rem; border-bottom: 1px solid var(--border);
+  font-size: .72rem; font-weight: 600; color: var(--sub); display: flex; align-items: center; gap: .4rem;
+}
+
+.json-toggle {
+  margin-top: 1rem; width: 100%;
+  background: var(--panel); border: 1px solid var(--border); border-radius: var(--r-sm);
+  padding: .42rem .75rem; font-size: .75rem; font-weight: 600; color: var(--sub);
+  cursor: pointer; text-align: left; display: flex; align-items: center; gap: .4rem;
+}
+.json-toggle:hover { background: var(--border); }
+.json-raw {
+  display: none; margin-top: .4rem;
+  background: var(--panel); border: 1px solid var(--border); border-radius: var(--r-sm);
+  padding: .75rem; font-family: var(--mono); font-size: .67rem; color: var(--sub);
+  overflow: auto; max-height: 200px; white-space: pre-wrap; word-break: break-all; line-height: 1.6;
+}
+.json-raw.open { display: block; }
+
+/* ── Info tab ────────────────────────────────────────────── */
+.info-page { overflow-y: auto; flex: 1; padding: 2rem; }
+.info-page > div { max-width: 820px; margin: 0 auto; }
+.info-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px,1fr)); gap: .85rem; margin-bottom: 2rem; }
+.info-card {
+  background: var(--white); border: 1px solid var(--border); border-radius: var(--r);
+  padding: 1rem 1.1rem; box-shadow: var(--shadow);
+}
+.info-num  { font-size: 2rem; font-weight: 800; color: var(--blue); line-height: 1; }
+.info-lbl  { font-size: .72rem; color: var(--sub); font-weight: 500; margin-top: .2rem; }
+.info-strategy {
+  background: var(--white); border: 1px solid var(--border); border-radius: var(--r);
+  padding: 1.25rem; box-shadow: var(--shadow); margin-bottom: 1.5rem;
+}
+.info-strategy h3 { font-size: .9rem; font-weight: 700; margin-bottom: .85rem; }
+.strategy-row {
+  display: flex; align-items: flex-start; gap: .75rem;
+  padding: .6rem 0; border-bottom: 1px solid var(--border); font-size: .84rem;
+}
+.strategy-row:last-child { border-bottom: none; padding-bottom: 0; }
+.strategy-icon { font-size: 1.1rem; flex-shrink: 0; margin-top: .05rem; }
+.strategy-text { flex: 1; line-height: 1.55; }
+.strategy-text strong { font-weight: 600; }
+.strategy-text .verdict {
+  display: inline-block; font-size: .68rem; font-weight: 600;
+  padding: .12rem .45rem; border-radius: 3px; margin-left: .4rem;
+}
+.verdict-no  { background: var(--red-lt);   color: var(--red);   }
+.verdict-ok  { background: var(--green-lt); color: var(--green); }
+.verdict-sel { background: var(--blue-lt);  color: var(--blue);  }
+.ref-table {
+  background: var(--white); border: 1px solid var(--border); border-radius: var(--r);
+  overflow: hidden; box-shadow: var(--shadow); margin-bottom: 1.5rem;
+}
+.ref-table table { font-size: .82rem; }
+.ref-title {
+  padding: .7rem 1rem; border-bottom: 1px solid var(--border);
+  font-size: .8rem; font-weight: 700;
+}
+.code-block {
+  background: #1e2130; border-radius: var(--r); padding: 1.1rem 1.25rem;
+  font-family: var(--mono); font-size: .75rem; color: #a8b2d8; line-height: 2.1;
+  box-shadow: var(--shadow);
+}
+.code-block .cm { color: #637197; }
+.code-block .kw { color: #82aaff; }
+.code-block .str{ color: #c3e88d; }
+</style>
+</head>
+<body>
+
+<header>
+  <a class="brand" href="#">
+    <div class="brand-logo">🏛</div>
+    <div>
+      <div class="brand-name">Mercado Público</div>
+      <div class="brand-tag">ChileCompra · Explorer v3</div>
+    </div>
+  </a>
+  <nav>
+    <button class="nb active" onclick="switchTab('oc',this)">Órdenes de Compra</button>
+    <button class="nb" onclick="switchTab('lit',this)">Licitaciones</button>
+    <button class="nb" onclick="switchTab('prov',this)">Proveedores</button>
+    <button class="nb" onclick="switchTab('info',this)">Acerca del sistema</button>
+  </nav>
+  <div class="srv-pill">
+    <div class="sdot load" id="sdot"></div>
+    <span id="slabel">conectando…</span>
+  </div>
+</header>
+
+<!-- ══════════════════════════════════════════════════════════ -->
+<!--  TAB: ÓRDENES DE COMPRA                                   -->
+<!-- ══════════════════════════════════════════════════════════ -->
+<div class="tab active" id="tab-oc">
+  <div class="layout">
+    <aside class="sidebar">
+
+      <div class="sb-section">
+        <div class="sb-label">Organismo comprador</div>
+        <div class="org-box" id="org-box-oc">
+          <div id="org-chip-oc" style="display:none" class="org-chip">
+            <span class="org-chip-name" id="org-chip-name-oc"></span>
+            <span class="org-chip-code" id="org-chip-code-oc"></span>
+            <button class="org-chip-x" onclick="clearOrg('oc')">✕</button>
+          </div>
+          <div class="org-input-row" id="org-input-oc">
+            <span class="ic">⌕</span>
+            <input type="text" id="org-q-oc" placeholder="Buscar hospital u organismo…"
+                   oninput="filterOrgs('oc')" onfocus="openDrop('oc')">
+          </div>
+          <div class="org-dropdown" id="org-drop-oc">
+            <div class="org-hint">Escribe para buscar entre 850+ organismos</div>
+          </div>
+        </div>
+        <!-- Barra de precarga -->
+        <div class="prefetch-bar" id="pf-oc">
+          <div class="pf-header">
+            <span id="pf-oc-label">Precargando últimos 30 días…</span>
+            <span id="pf-oc-pct">0%</span>
+          </div>
+          <div class="pf-track"><div class="pf-fill" id="pf-oc-fill"></div></div>
+        </div>
+      </div>
+
+      <div class="sb-section">
+        <div class="sb-label">Período de búsqueda</div>
+        <div class="fg-row">
+          <div class="fg">
+            <label>Desde</label>
+            <input type="date" id="oc-desde">
+          </div>
+          <div class="fg">
+            <label>Hasta</label>
+            <input type="date" id="oc-hasta">
+          </div>
+        </div>
+        <div class="fg-hint" style="margin-top:.35rem">
+          Con organismo seleccionado, los rangos de fecha se leen desde la base local (rápido). Sin rango usa ayer.
+        </div>
+      </div>
+
+      <div class="sb-section">
+        <div class="sb-label">Búsqueda exacta</div>
+        <div class="fg">
+          <label>Código de orden</label>
+          <input type="text" id="oc-codigo" placeholder="ej: 750-123-SE24">
+          <span class="fg-hint">Si ingresas código, ignora todos los demás filtros.</span>
+        </div>
+      </div>
+
+      <div class="sb-section" style="border-bottom:none">
+        <div class="sb-label">Estado</div>
+        <div class="fg">
+          <select id="oc-estado">
+            <option value="">Todos los estados</option>
+            <option value="aceptada">Aceptada</option>
+            <option value="enviadaproveedor">Enviada a Proveedor</option>
+            <option value="pendienterecepcion">Pendiente de Recepcionar</option>
+            <option value="recepcionconforme">Recepción Conforme</option>
+            <option value="cancelada">Cancelada</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="sb-actions">
+        <button class="btn btn-primary" onclick="buscarOC()" id="btn-oc">
+          ⌕ &nbsp;Consultar órdenes
+        </button>
+        <button class="btn btn-ghost" onclick="limpiarOC()">Limpiar filtros</button>
+      </div>
+    </aside>
+
+    <div class="content">
+      <div class="statusbar">
+        <span class="ic" id="oc-ic">○</span>
+        <span id="oc-msg">Selecciona un organismo y define el período para consultar.</span>
+        <span class="fuente" id="oc-fuente" style="display:none"></span>
+      </div>
+      <div class="stats-strip" id="oc-stats" style="display:none">
+        <div class="stat-block">
+          <div><div class="stat-val" style="color:var(--blue)" id="oc-s-total">0</div><div class="stat-lbl">Total</div></div>
+        </div>
+        <div class="stat-block">
+          <div><div class="stat-val" style="color:var(--green)" id="oc-s-acept">0</div><div class="stat-lbl">Aceptadas</div></div>
+        </div>
+        <div class="stat-block">
+          <div><div class="stat-val" style="color:var(--yellow)" id="oc-s-pend">0</div><div class="stat-lbl">Pendientes</div></div>
+        </div>
+        <div class="stat-block">
+          <div><div class="stat-val" style="color:var(--red)" id="oc-s-canc">0</div><div class="stat-lbl">Canceladas</div></div>
+        </div>
+        <div class="stat-block">
+          <div><div class="stat-val" style="color:var(--text)" id="oc-s-monto">—</div><div class="stat-lbl">Monto total</div></div>
+        </div>
+      </div>
+      <div class="tbl-wrap" id="oc-body">
+        <div class="empty">
+          <div class="big">🛒</div>
+          <h3>Órdenes de Compra</h3>
+          <p>Selecciona el hospital u organismo en el panel izquierdo y elige un rango de fechas. Los datos se cargan desde la base local cuando ya fueron descargados.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════ -->
+<!--  TAB: LICITACIONES                                        -->
+<!-- ══════════════════════════════════════════════════════════ -->
+<div class="tab" id="tab-lit">
+  <div class="layout">
+    <aside class="sidebar">
+
+      <div class="sb-section">
+        <div class="sb-label">Organismo comprador</div>
+        <div class="org-box" id="org-box-lit">
+          <div id="org-chip-lit" style="display:none" class="org-chip">
+            <span class="org-chip-name" id="org-chip-name-lit"></span>
+            <span class="org-chip-code" id="org-chip-code-lit"></span>
+            <button class="org-chip-x" onclick="clearOrg('lit')">✕</button>
+          </div>
+          <div class="org-input-row" id="org-input-lit">
+            <span class="ic">⌕</span>
+            <input type="text" id="org-q-lit" placeholder="Buscar organismo…"
+                   oninput="filterOrgs('lit')" onfocus="openDrop('lit')">
+          </div>
+          <div class="org-dropdown" id="org-drop-lit">
+            <div class="org-hint">Escribe para buscar entre 850+ organismos</div>
+          </div>
+        </div>
+        <div class="prefetch-bar" id="pf-lit">
+          <div class="pf-header">
+            <span id="pf-lit-label">Precargando…</span>
+            <span id="pf-lit-pct">0%</span>
+          </div>
+          <div class="pf-track"><div class="pf-fill" id="pf-lit-fill"></div></div>
+        </div>
+      </div>
+
+      <div class="sb-section">
+        <div class="sb-label">Período</div>
+        <div class="fg-row">
+          <div class="fg"><label>Desde</label><input type="date" id="lit-desde"></div>
+          <div class="fg"><label>Hasta</label><input type="date" id="lit-hasta"></div>
+        </div>
+      </div>
+
+      <div class="sb-section">
+        <div class="sb-label">Búsqueda exacta</div>
+        <div class="fg">
+          <label>Código de licitación</label>
+          <input type="text" id="lit-codigo" placeholder="ej: 1057-12-LE24">
+        </div>
+      </div>
+
+      <div class="sb-section" style="border-bottom:none">
+        <div class="sb-label">Estado</div>
+        <div class="fg">
+          <select id="lit-estado">
+            <option value="">Todos</option>
+            <option value="publicada">Publicada</option>
+            <option value="cerrada">Cerrada</option>
+            <option value="adjudicada">Adjudicada</option>
+            <option value="desierta">Desierta</option>
+            <option value="revocada">Revocada</option>
+            <option value="suspendida">Suspendida</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="sb-actions">
+        <button class="btn btn-primary" onclick="buscarLit()" id="btn-lit">⌕ &nbsp;Consultar licitaciones</button>
+        <button class="btn btn-ghost" onclick="limpiarLit()">Limpiar filtros</button>
+      </div>
+    </aside>
+
+    <div class="content">
+      <div class="statusbar">
+        <span class="ic" id="lit-ic">○</span>
+        <span id="lit-msg">Selecciona organismo y período para ver licitaciones.</span>
+        <span class="fuente" id="lit-fuente" style="display:none"></span>
+      </div>
+      <div class="stats-strip" id="lit-stats" style="display:none">
+        <div class="stat-block"><div class="stat-val" style="color:var(--blue)" id="lit-s-total">0</div><div class="stat-lbl">Total</div></div>
+        <div class="stat-block"><div class="stat-val" style="color:var(--green)" id="lit-s-adj">0</div><div class="stat-lbl">Adjudicadas</div></div>
+        <div class="stat-block"><div class="stat-val" style="color:var(--yellow)" id="lit-s-pub">0</div><div class="stat-lbl">Publicadas</div></div>
+        <div class="stat-block"><div class="stat-val" style="color:var(--red)" id="lit-s-cerr">0</div><div class="stat-lbl">Cerradas</div></div>
+      </div>
+      <div class="tbl-wrap" id="lit-body">
+        <div class="empty">
+          <div class="big">📋</div>
+          <h3>Licitaciones</h3>
+          <p>Selecciona el organismo y define un rango de fechas para ver sus procesos de licitación.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════ -->
+<!--  TAB: PROVEEDORES                                         -->
+<!-- ══════════════════════════════════════════════════════════ -->
+<div class="tab" id="tab-prov">
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="sb-section">
+        <div class="sb-label">Buscar por RUT</div>
+        <div class="fg">
+          <label>RUT de la empresa</label>
+          <input type="text" id="prov-rut" placeholder="ej: 70.017.820-k">
+          <span class="fg-hint">Incluye puntos, guión y dígito verificador.</span>
+        </div>
+      </div>
+      <div class="sb-actions">
+        <button class="btn btn-primary" onclick="buscarProv()">⌕ &nbsp;Buscar proveedor</button>
+        <button class="btn btn-ghost" onclick="cargarOrganismos()">🏛 &nbsp;Ver todos los organismos</button>
+      </div>
+    </aside>
+    <div class="content">
+      <div class="statusbar"><span class="ic">○</span><span id="prov-msg">Ingresa un RUT o carga el listado de organismos públicos.</span></div>
+      <div class="tbl-wrap" id="prov-body">
+        <div class="empty">
+          <div class="big">🏢</div>
+          <h3>Empresas y Organismos</h3>
+          <p>Busca un proveedor por su RUT o consulta el directorio completo de los 850 organismos públicos que operan en Mercado Público.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════ -->
+<!--  TAB: INFO                                                -->
+<!-- ══════════════════════════════════════════════════════════ -->
+<div class="tab" id="tab-info">
+  <div class="info-page">
+    <div>
+      <h1 style="font-size:1.4rem;font-weight:800;margin-bottom:.3rem">Mercado Público Explorer</h1>
+      <p style="color:var(--sub);font-size:.88rem;margin-bottom:1.8rem;line-height:1.65">
+        Herramienta local para consultar la API oficial de ChileCompra sin exponer credenciales.
+        El ticket de acceso vive exclusivamente en <code style="font-family:var(--mono);font-size:.8rem;background:var(--panel);padding:.1rem .35rem;border-radius:4px">server.py</code>.
+      </p>
+
+      <div class="info-cards">
+        <div class="info-card"><div class="info-num">850</div><div class="info-lbl">Organismos públicos</div></div>
+        <div class="info-card"><div class="info-num">118K+</div><div class="info-lbl">Proveedores registrados</div></div>
+        <div class="info-card"><div class="info-num">91%</div><div class="info-lbl">Micro y pequeñas empresas</div></div>
+        <div class="info-card"><div class="info-num" style="color:var(--green)">SQLite</div><div class="info-lbl">Base de datos local</div></div>
+      </div>
+
+      <div class="info-strategy">
+        <h3>¿Por qué caché selectiva por organismo?</h3>
+        <div class="strategy-row">
+          <div class="strategy-icon">✗</div>
+          <div class="strategy-text">
+            <strong>Descargar todo el sistema:</strong> ~65.000 OC/día × 800 bytes = 52 MB diarios, 450 GB anuales.
+            La API no tiene endpoint masivo — se necesita una petición por día. Imposible de mantener.
+            <span class="verdict verdict-no">Descartado</span>
+          </div>
+        </div>
+        <div class="strategy-row">
+          <div class="strategy-icon">✗</div>
+          <div class="strategy-text">
+            <strong>Solo bajo demanda (sin caché):</strong> Consultar un rango de 30 días requiere 30 peticiones secuenciales ≈ 60 segundos de espera.
+            Satura la API y genera mala experiencia de uso.
+            <span class="verdict verdict-no">Descartado</span>
+          </div>
+        </div>
+        <div class="strategy-row">
+          <div class="strategy-icon">✓</div>
+          <div class="strategy-text">
+            <strong>Caché selectiva por organismo:</strong> Al seleccionar un hospital, se descargan los últimos 30 días en paralelo (5 workers simultáneos ≈ 6 segundos).
+            Los datos históricos se guardan en SQLite y nunca se re-descargan. El día actual siempre se refresca.
+            Costo en disco: ~500 KB/mes por organismo.
+            <span class="verdict verdict-ok">Elegida</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="ref-table">
+        <div class="ref-title">Estados de Órdenes de Compra</div>
+        <table>
+          <thead><tr><th>Código API</th><th>Descripción</th></tr></thead>
+          <tbody>
+            <tr><td class="td-code">enviadaproveedor</td><td>Enviada a Proveedor</td></tr>
+            <tr><td class="td-code">aceptada</td><td>Aceptada por el proveedor</td></tr>
+            <tr><td class="td-code">pendienterecepcion</td><td>Pendiente de Recepcionar</td></tr>
+            <tr><td class="td-code">recepcionconforme</td><td>Recepción Conforme</td></tr>
+            <tr><td class="td-code">cancelada</td><td>Cancelada</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="ref-table">
+        <div class="ref-title">Tipos de Licitación (sufijo del código)</div>
+        <table>
+          <thead><tr><th>Sufijo</th><th>Tipo</th><th>Monto estimado</th></tr></thead>
+          <tbody>
+            <tr><td class="td-code">L1</td><td>Licitación Pública</td><td class="td-meta">≤ 100 UTM</td></tr>
+            <tr><td class="td-code">LE</td><td>Licitación Pública</td><td class="td-meta">100 – 1.000 UTM</td></tr>
+            <tr><td class="td-code">LP</td><td>Licitación Pública</td><td class="td-meta">≥ 1.000 UTM</td></tr>
+            <tr><td class="td-code">LQ</td><td>Licitación Pública</td><td class="td-meta">≥ 5.000 UTM</td></tr>
+            <tr><td class="td-code">CO</td><td>Convenio Marco</td><td class="td-meta">Suministro vigente</td></tr>
+            <tr><td class="td-code">SE</td><td>Trato Directo</td><td class="td-meta">Sin licitación</td></tr>
+            <tr><td class="td-code">CM</td><td>Compra Manual</td><td class="td-meta">≤ 3 UTM</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="ref-table" style="margin-bottom:1.5rem">
+        <div class="ref-title">Cómo ejecutar el servidor</div>
+        <div style="padding:1rem 1.1rem">
+          <div class="code-block">
+<span class="cm"># 1. Instalar dependencias</span>
+<span class="kw">pip install</span> flask flask-cors requests
+
+<span class="cm"># 2. Iniciar con ticket de prueba (público)</span>
+<span class="kw">python</span> server.py
+
+<span class="cm"># 3. Iniciar con tu ticket personal de producción</span>
+<span class="kw">MP_TICKET</span>=<span class="str">TU-TICKET-AQUI</span> python server.py
+
+<span class="cm"># 4. Abrir en el navegador</span>
+http://localhost:5000</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- MODAL DETALLE -->
+<div class="overlay" id="overlay" onclick="closeModal(event)">
+  <div class="modal" onclick="event.stopPropagation()">
+    <div class="modal-head">
+      <div class="modal-head-left">
+        <div class="modal-code" id="m-code"></div>
+        <div class="modal-title" id="m-title">Detalle</div>
+      </div>
+      <button class="btn-close" onclick="document.getElementById('overlay').classList.remove('open')">✕</button>
+    </div>
+    <div class="modal-body" id="m-body"></div>
+  </div>
+</div>
+
+<script>
+const API = "http://localhost:5000/api";
+
+// ── Estado global ─────────────────────────────────────────────
+let _orgs = [];
+let _sel  = { oc: null, lit: null };
+let _pfTimers = {};
+let _ocData  = [];
+let _litData = [];
+
+// ── Server check ──────────────────────────────────────────────
+async function checkServer() {
+  try {
+    const r = await fetch(`${API}/status`, { signal: AbortSignal.timeout(3000) });
+    const d = await r.json();
+    if (d.ok) {
+      document.getElementById('sdot').className = 'sdot ok';
+      document.getElementById('slabel').textContent =
+        `activo · ${d.ordenes_db.toLocaleString()} OC · ${d.licitaciones_db.toLocaleString()} lit.`;
+      if (_orgs.length === 0 && d.organismos_cache > 0) loadOrgs();
+    }
+  } catch {
+    document.getElementById('sdot').className = 'sdot err';
+    document.getElementById('slabel').textContent = 'sin servidor — ejecuta server.py';
+  }
+}
+checkServer();
+setInterval(checkServer, 15000);
+setTimeout(loadOrgs, 600);
+
+// ── Organismos ────────────────────────────────────────────────
+async function loadOrgs() {
+  if (_orgs.length > 0) return;
+  try {
+    const r = await fetch(`${API}/organismos`);
+    const d = await r.json();
+    if (d.ok) _orgs = d.data || [];
+  } catch {}
+}
+
+function filterOrgs(tab) {
+  const q = document.getElementById(`org-q-${tab}`).value.trim().toLowerCase();
+  const drop = document.getElementById(`org-drop-${tab}`);
+  drop.classList.add('open');
+  if (!q) { drop.innerHTML = `<div class="org-hint">Escribe para buscar entre 850+ organismos</div>`; return; }
+  if (_orgs.length === 0) { drop.innerHTML = `<div class="org-hint">Cargando organismos…</div>`; loadOrgs().then(()=>filterOrgs(tab)); return; }
+  const hits = _orgs.filter(o => (o.NombreEmpresa||o.nombre||'').toLowerCase().includes(q)).slice(0,50);
+  if (!hits.length) { drop.innerHTML = `<div class="org-hint">Sin resultados para "${q}"</div>`; return; }
+  drop.innerHTML = hits.map(o => {
+    const cod = o.CodigoEmpresa||o.codigo||'';
+    const nom = (o.NombreEmpresa||o.nombre||'—').replace(/</g,'&lt;');
+    return `<div class="org-opt" onclick="selectOrg('${tab}','${cod}',\`${nom}\`)">
+      <span class="opt-name">${nom}</span><span class="opt-code">${cod}</span>
+    </div>`;
+  }).join('');
+}
+
+function openDrop(tab) { filterOrgs(tab); }
+
+function selectOrg(tab, codigo, nombre) {
+  _sel[tab] = { codigo, nombre };
+  document.getElementById(`org-chip-${tab}`).style.display = 'flex';
+  document.getElementById(`org-chip-name-${tab}`).textContent = nombre;
+  document.getElementById(`org-chip-code-${tab}`).textContent = `#${codigo}`;
+  document.getElementById(`org-input-${tab}`).style.display = 'none';
+  document.getElementById(`org-drop-${tab}`).classList.remove('open');
+  iniciarPrefetch(tab, codigo);
+}
+
+function clearOrg(tab) {
+  _sel[tab] = null;
+  document.getElementById(`org-chip-${tab}`).style.display = 'none';
+  document.getElementById(`org-input-${tab}`).style.display = 'flex';
+  document.getElementById(`org-q-${tab}`).value = '';
+  document.getElementById(`org-drop-${tab}`).innerHTML = `<div class="org-hint">Escribe para buscar entre 850+ organismos</div>`;
+  document.getElementById(`pf-${tab}`).classList.remove('show');
+  clearInterval(_pfTimers[tab]);
+}
+
+// ── Precarga ──────────────────────────────────────────────────
+async function iniciarPrefetch(tab, organismo) {
+  const pfBar  = document.getElementById(`pf-${tab}`);
+  const pfLbl  = document.getElementById(`pf-${tab}-label`);
+  const pfPct  = document.getElementById(`pf-${tab}-pct`);
+  const pfFill = document.getElementById(`pf-${tab}-fill`);
+  pfBar.classList.add('show');
+  pfLbl.textContent = 'Precargando últimos 30 días…';
+  pfPct.textContent = '0%';
+  pfFill.style.width = '0%';
+  pfFill.classList.remove('done');
+
+  await fetch(`${API}/precargar?organismo=${organismo}`);
+
+  clearInterval(_pfTimers[tab]);
+  _pfTimers[tab] = setInterval(async () => {
+    try {
+      const r = await fetch(`${API}/prefetch_status?organismo=${organismo}`);
+      const d = await r.json();
+      if (d.estado === 'cargando') {
+        const pct = d.total > 0 ? Math.round(d.progreso / d.total * 100) : 0;
+        pfPct.textContent = pct + '%';
+        pfFill.style.width = pct + '%';
+        pfLbl.textContent = `Descargando ${d.progreso} de ${d.total} días…`;
+      } else if (d.estado === 'listo') {
+        pfPct.textContent = '100%';
+        pfFill.style.width = '100%';
+        pfFill.classList.add('done');
+        pfLbl.textContent = 'Datos listos en base local ✓';
+        clearInterval(_pfTimers[tab]);
+        checkServer();
+      }
+    } catch {}
+  }, 700);
+}
+
+// ── Helpers ───────────────────────────────────────────────────
+const fmtF = f => {
+  if (!f) return '—';
+  const m = String(f).match(/\/Date\((\d+)/);
+  const d = m ? new Date(+m[1]) : new Date(String(f).substring(0,10));
+  return isNaN(d.getTime()) ? String(f).substring(0,10) : d.toLocaleDateString('es-CL');
+};
+const fmtM = v => v ? '$\u202f' + Number(v).toLocaleString('es-CL') : '—';
+const toAPI = v => { if(!v)return ''; const[y,m,d]=v.split('-'); return `${d}${m}${y}`; };
+const badge = e => {
+  if (!e) return '<span class="badge b-default">—</span>';
+  const k = e.toLowerCase().replace(/\s+/g,'').replace(/[^a-z]/g,'');
+  return `<span class="badge b-${k}">${e}</span>`;
+};
+const skRows = (r,c) => {
+  const th = Array(c).fill('<th>&nbsp;</th>').join('');
+  const td = Array(c).fill(0).map(()=>`<td><div class="sk" style="width:${40+Math.random()*40}%">&nbsp;</div></td>`).join('');
+  return `<table><thead><tr>${th}</tr></thead><tbody>${Array(r).fill(`<tr>${td}</tr>`).join('')}</tbody></table>`;
+};
+
+function setStatus(tab, ic, msg, fuente='') {
+  const ic_el = document.getElementById(`${tab}-ic`);
+  const ms_el = document.getElementById(`${tab}-msg`);
+  const fu_el = document.getElementById(`${tab}-fuente`);
+  if (ic_el) ic_el.textContent = ic;
+  if (ms_el) ms_el.textContent = msg;
+  if (fu_el) { fu_el.style.display = fuente ? '' : 'none'; fu_el.textContent = fuente; }
+}
+
+function errState(msg) {
+  const noSrv = /fetch|Failed|NetworkError/i.test(msg);
+  return `<div class="empty"><div class="big">${noSrv?'🔌':'⚠️'}</div>
+    <h3>${noSrv?'Sin conexión al servidor':'Error al consultar'}</h3>
+    <p>${noSrv?'Asegúrate de que <code>server.py</code> está ejecutándose en el puerto 5000.':msg}</p></div>`;
+}
+
+// ── ÓRDENES DE COMPRA ─────────────────────────────────────────
+async function buscarOC() {
+  const codigo = document.getElementById('oc-codigo').value.trim();
+  const desde  = document.getElementById('oc-desde').value;
+  const hasta  = document.getElementById('oc-hasta').value;
+  const estado = document.getElementById('oc-estado').value;
+  const org    = _sel.oc;
+
+  const p = new URLSearchParams();
+  if (codigo) { p.set('codigo', codigo); }
+  else {
+    if (org)   p.set('organismo', org.codigo);
+    if (desde) p.set('desde', toAPI(desde));
+    if (hasta) p.set('hasta', toAPI(hasta));
+    else if (desde) p.set('hasta', toAPI(new Date().toISOString().slice(0,10)));
+    if (estado) p.set('estado', estado);
+  }
+
+  const btn = document.getElementById('btn-oc');
+  btn.disabled = true; btn.textContent = '…';
+  document.getElementById('oc-body').innerHTML = skRows(10, 6);
+  document.getElementById('oc-stats').style.display = 'none';
+  setStatus('oc', '⟳', org ? `Consultando órdenes de ${org.nombre}…` : 'Consultando…');
+
+  try {
+    const r = await fetch(`${API}/ordenes?${p}`);
+    const d = await r.json();
+    if (!d.ok) throw new Error(d.error);
+    _ocData = d.data || [];
+    renderOC(_ocData, d.total, d.fuente || '');
+    const periodo = desde && hasta ? ` · ${fmtF(desde.replace(/-/g,'').slice(6)+desde.slice(5,7)+desde.slice(0,4))}–${fmtF(hasta)}` : '';
+    setStatus('oc', '✓',
+      `${d.total.toLocaleString()} órdenes encontradas${org?' · '+org.nombre:''}${periodo}`,
+      d.fuente === 'cache_sqlite' ? '⚡ base local' : '🌐 API directa');
+  } catch(e) {
+    document.getElementById('oc-body').innerHTML = errState(e.message);
+    setStatus('oc', '✗', e.message);
+  } finally {
+    btn.disabled = false; btn.innerHTML = '⌕ &nbsp;Consultar órdenes';
+  }
+}
+
+function renderOC(lista, total, fuente) {
+  const c = {};
+  let montoTotal = 0;
+  lista.forEach(o => {
+    const e = (o.EstadoOrdenCompra||o.Estado||'').toLowerCase().replace(/\s+/g,'');
+    c[e] = (c[e]||0)+1;
+    montoTotal += Number(o.Monto)||0;
+  });
+  document.getElementById('oc-s-total').textContent = (total||lista.length).toLocaleString();
+  document.getElementById('oc-s-acept').textContent = (c['aceptada']||0).toLocaleString();
+  document.getElementById('oc-s-pend').textContent  = (c['pendienterecepcion']||c['pendiente']||0).toLocaleString();
+  document.getElementById('oc-s-canc').textContent  = (c['cancelada']||0).toLocaleString();
+  document.getElementById('oc-s-monto').textContent = montoTotal > 0 ? fmtM(montoTotal) : '—';
+  document.getElementById('oc-stats').style.display = 'flex';
+
+  if (!lista.length) {
+    document.getElementById('oc-body').innerHTML =
+      `<div class="empty"><div class="big">🔍</div><h3>Sin resultados</h3><p>No se encontraron órdenes de compra para los parámetros seleccionados. Prueba con otro rango de fechas o revisa el organismo elegido.</p></div>`;
+    return;
+  }
+
+  const rows = lista.map((o,i) => `
+    <tr onclick="verOC(${i})">
+      <td class="td-code">${o.CodigoOrdenCompra||o.Codigo||'—'}</td>
+      <td>
+        <div class="td-name">${o.Nombre||o.NombreOrdenCompra||'—'}</div>
+        <div class="td-sub">${o.NombreProveedor||o.Proveedor?.NombreProveedor||'Sin proveedor'}</div>
+      </td>
+      <td>${badge(o.EstadoOrdenCompra||o.Estado)}</td>
+      <td class="td-monto">${fmtM(o.Monto)}</td>
+      <td class="td-meta">${fmtF(o.FechaCreacion)}</td>
+      <td class="tr-arrow">›</td>
+    </tr>`).join('');
+
+  document.getElementById('oc-body').innerHTML = `
+    <table>
+      <thead><tr>
+        <th>Código</th><th>Nombre / Proveedor</th><th>Estado</th>
+        <th>Monto</th><th>Fecha</th><th></th>
+      </tr></thead>
+      <tbody>${rows}</tbody>
+    </table>`;
+}
+
+function verOC(i) {
+  const o = _ocData[i];
+  document.getElementById('m-code').textContent  = o.CodigoOrdenCompra||o.Codigo||'';
+  document.getElementById('m-title').textContent = o.Nombre||o.NombreOrdenCompra||'Orden de Compra';
+
+  const secciones = [
+    { titulo: 'Información general', campos: [
+      ['Estado',     badge(o.EstadoOrdenCompra||o.Estado)],
+      ['Monto',      `<span style="font-size:1.15rem;font-weight:700;color:var(--blue)">${fmtM(o.Monto)}</span>`],
+      ['Organismo',  o.NombreOrganismo||o.Comprador?.NombreOrganismo],
+      ['Proveedor',  o.NombreProveedor||o.Proveedor?.NombreProveedor],
+      ['RUT Prov.',  o.RutProveedor||o.Proveedor?.RutProveedor],
+      ['Fecha creación', fmtF(o.FechaCreacion)],
+      ['Fecha envío',    fmtF(o.FechaEnvio||o.FechaEnvioOrden)],
+    ]},
+  ];
+
+  const items = o.Items?.Listado || o.listItems || [];
+
+  document.getElementById('m-body').innerHTML = secciones.map(s => `
+    <div class="m-section">
+      <div class="m-section-title">${s.titulo}</div>
+      <div class="m-grid">
+        ${s.campos.filter(([,v])=>v).map(([lb,val])=>`
+          <div class="m-field">
+            <div class="m-label">${lb}</div>
+            <div class="m-value">${val}</div>
+          </div>`).join('')}
+      </div>
+    </div>`).join('') +
+    (items.length ? `
+    <div class="m-section">
+      <div class="m-section-title">Ítems (${items.length})</div>
+      <div class="items-section">
+        <table>
+          <thead><tr><th>Producto</th><th>Cantidad</th><th>Precio unit.</th><th>Total</th></tr></thead>
+          <tbody>${items.slice(0,30).map(it=>`
+            <tr>
+              <td>${it.NombreProducto||it.Descripcion||'—'}</td>
+              <td class="td-meta">${it.Cantidad||'—'} ${it.UnidadMedida||''}</td>
+              <td class="td-monto">${fmtM(it.PrecioUnitario||it.PrecioNeto)}</td>
+              <td class="td-monto">${fmtM(it.TotalNeto||(it.Cantidad&&it.PrecioNeto?it.Cantidad*it.PrecioNeto:null))}</td>
+            </tr>`).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>` : '') +
+    `<button class="json-toggle" onclick="this.nextElementSibling.classList.toggle('open');this.textContent=this.nextElementSibling.classList.contains('open')?'▲ Ocultar JSON':'▼ Ver JSON completo'">
+      ▼ Ver JSON completo
+    </button>
+    <div class="json-raw">${JSON.stringify(o,null,2)}</div>`;
+
+  document.getElementById('overlay').classList.add('open');
+}
+
+function limpiarOC() {
+  clearOrg('oc');
+  ['oc-desde','oc-hasta','oc-codigo'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('oc-estado').value = '';
+  document.getElementById('oc-body').innerHTML = `<div class="empty"><div class="big">🛒</div><h3>Órdenes de Compra</h3><p>Selecciona el organismo y define un período para consultar.</p></div>`;
+  document.getElementById('oc-stats').style.display = 'none';
+  setStatus('oc','○','Selecciona un organismo y define el período para consultar.');
+}
+
+// ── LICITACIONES ──────────────────────────────────────────────
+async function buscarLit() {
+  const codigo = document.getElementById('lit-codigo').value.trim();
+  const desde  = document.getElementById('lit-desde').value;
+  const hasta  = document.getElementById('lit-hasta').value;
+  const estado = document.getElementById('lit-estado').value;
+  const org    = _sel.lit;
+
+  const p = new URLSearchParams();
+  if (codigo) { p.set('codigo', codigo); }
+  else {
+    if (org)    p.set('organismo', org.codigo);
+    if (desde)  p.set('desde', toAPI(desde));
+    if (hasta)  p.set('hasta', toAPI(hasta));
+    else if (desde) p.set('hasta', toAPI(new Date().toISOString().slice(0,10)));
+    if (estado) p.set('estado', estado);
+  }
+
+  const btn = document.getElementById('btn-lit');
+  btn.disabled = true; btn.textContent = '…';
+  document.getElementById('lit-body').innerHTML = skRows(8, 5);
+  document.getElementById('lit-stats').style.display = 'none';
+  setStatus('lit','⟳', org ? `Consultando licitaciones de ${org.nombre}…` : 'Consultando…');
+
+  try {
+    const r = await fetch(`${API}/licitaciones?${p}`);
+    const d = await r.json();
+    if (!d.ok) throw new Error(d.error);
+    _litData = d.data || [];
+    renderLit(_litData, d.total);
+    setStatus('lit','✓',`${d.total.toLocaleString()} licitaciones${org?' · '+org.nombre:''}`,
+      d.fuente==='cache_sqlite'?'⚡ base local':'🌐 API directa');
+  } catch(e) {
+    document.getElementById('lit-body').innerHTML = errState(e.message);
+    setStatus('lit','✗',e.message);
+  } finally {
+    btn.disabled = false; btn.innerHTML = '⌕ &nbsp;Consultar licitaciones';
+  }
+}
+
+function renderLit(lista, total) {
+  const c = {};
+  lista.forEach(l => { const e=(l.EstadoLicitacion||l.Estado||'').toLowerCase(); c[e]=(c[e]||0)+1; });
+  document.getElementById('lit-s-total').textContent = (total||lista.length).toLocaleString();
+  document.getElementById('lit-s-adj').textContent   = (c['adjudicada']||0).toLocaleString();
+  document.getElementById('lit-s-pub').textContent   = (c['publicada'] ||0).toLocaleString();
+  document.getElementById('lit-s-cerr').textContent  = (c['cerrada']   ||0).toLocaleString();
+  document.getElementById('lit-stats').style.display = 'flex';
+
+  if (!lista.length) {
+    document.getElementById('lit-body').innerHTML =
+      `<div class="empty"><div class="big">🔍</div><h3>Sin resultados</h3><p>No hay licitaciones para los filtros indicados. Intenta ampliar el rango de fechas.</p></div>`;
+    return;
+  }
+
+  const rows = lista.map((l,i) => `
+    <tr onclick="verLit(${i})">
+      <td class="td-code">${l.CodigoLicitacion||l.Codigo||'—'}</td>
+      <td>
+        <div class="td-name">${l.Nombre||l.NombreLicitacion||'—'}</div>
+        <div class="td-sub">${l.NombreOrganismo||l.Comprador?.NombreOrganismo||'—'}</div>
+      </td>
+      <td>${badge(l.EstadoLicitacion||l.Estado)}</td>
+      <td class="td-meta">${l.TipoLicitacion||l.Tipo||'—'}</td>
+      <td class="td-meta">${fmtF(l.FechaCierre||l.FechaCreacion)}</td>
+      <td class="tr-arrow">›</td>
+    </tr>`).join('');
+
+  document.getElementById('lit-body').innerHTML = `
+    <table>
+      <thead><tr><th>Código</th><th>Nombre / Organismo</th><th>Estado</th><th>Tipo</th><th>Cierre</th><th></th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>`;
+}
+
+function verLit(i) {
+  const l = _litData[i];
+  document.getElementById('m-code').textContent  = l.CodigoLicitacion||l.Codigo||'';
+  document.getElementById('m-title').textContent = l.Nombre||l.NombreLicitacion||'Licitación';
+  const campos = [
+    ['Estado',         badge(l.EstadoLicitacion||l.Estado)],
+    ['Tipo',           l.TipoLicitacion||l.Tipo],
+    ['Organismo',      l.NombreOrganismo||l.Comprador?.NombreOrganismo],
+    ['Región',         l.NombreRegion||l.Region?.NombreRegion],
+    ['Publicación',    fmtF(l.FechaPublicacion||l.FechaCreacion)],
+    ['Cierre',         fmtF(l.FechaCierre)],
+    ['Adjudicación',   fmtF(l.FechaAdjudicacion)],
+    ['Monto estimado', l.MontoEstimado?`<span class="m-value big">${fmtM(l.MontoEstimado)}</span>`:null],
+    ['Descripción',    l.Descripcion||l.DescripcionLicitacion],
+  ];
+  const items = l.Items?.Listado||[];
+  document.getElementById('m-body').innerHTML = `
+    <div class="m-section">
+      <div class="m-section-title">Información de la licitación</div>
+      <div class="m-grid">
+        ${campos.filter(([,v])=>v).map(([lb,val])=>`
+          <div class="m-field ${['Descripción','Nombre'].includes(lb)?'full':''}">
+            <div class="m-label">${lb}</div><div class="m-value">${val}</div>
+          </div>`).join('')}
+      </div>
+    </div>
+    ${items.length?`
+    <div class="m-section">
+      <div class="m-section-title">Ítems requeridos (${items.length})</div>
+      <div class="items-section">
+        <table><thead><tr><th>Código</th><th>Descripción</th><th>Cantidad</th><th>Unidad</th></tr></thead>
+        <tbody>${items.slice(0,25).map(it=>`
+          <tr>
+            <td class="td-code">${it.CodigoProducto||it.Correlativo||'—'}</td>
+            <td>${it.NombreProducto||it.Descripcion||'—'}</td>
+            <td class="td-meta">${it.Cantidad||'—'}</td>
+            <td class="td-meta">${it.UnidadMedida||'—'}</td>
+          </tr>`).join('')}
+        </tbody></table>
+      </div>
+    </div>`:''}
+    <button class="json-toggle" onclick="this.nextElementSibling.classList.toggle('open');this.textContent=this.nextElementSibling.classList.contains('open')?'▲ Ocultar JSON':'▼ Ver JSON completo'">
+      ▼ Ver JSON completo
+    </button>
+    <div class="json-raw">${JSON.stringify(l,null,2)}</div>`;
+  document.getElementById('overlay').classList.add('open');
+}
+
+function limpiarLit() {
+  clearOrg('lit');
+  ['lit-desde','lit-hasta','lit-codigo'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('lit-estado').value = '';
+  document.getElementById('lit-body').innerHTML = `<div class="empty"><div class="big">📋</div><h3>Licitaciones</h3><p>Selecciona el organismo y define un período para ver sus licitaciones.</p></div>`;
+  document.getElementById('lit-stats').style.display = 'none';
+  setStatus('lit','○','Selecciona organismo y período para ver licitaciones.');
+}
+
+// ── PROVEEDORES ───────────────────────────────────────────────
+async function buscarProv() {
+  const rut = document.getElementById('prov-rut').value.trim();
+  if (!rut) { document.getElementById('prov-msg').textContent = '⚠ Ingresa un RUT, ej: 70.017.820-k'; return; }
+  document.getElementById('prov-body').innerHTML = skRows(3,2);
+  document.getElementById('prov-msg').textContent = `Buscando RUT ${rut}…`;
+  try {
+    const r = await fetch(`${API}/proveedor?rut=${encodeURIComponent(rut)}`);
+    const d = await r.json();
+    if (!d.ok) throw new Error(d.error);
+    const p = d.data;
+    document.getElementById('prov-msg').textContent = '✓ Proveedor encontrado';
+    document.getElementById('prov-body').innerHTML = `
+      <div style="padding:1.5rem;max-width:520px">
+        <div style="background:var(--white);border:1px solid var(--border);border-radius:var(--r);padding:1.25rem;box-shadow:var(--shadow)">
+          <div class="m-grid">
+            <div class="m-field"><div class="m-label">Nombre</div><div class="m-value" style="font-size:1rem;font-weight:600">${p.Nombre||p.nombre||'—'}</div></div>
+            <div class="m-field"><div class="m-label">Código</div><div class="m-value mono">${p.CodigoEmpresa||p.codigo||'—'}</div></div>
+            <div class="m-field"><div class="m-label">RUT</div><div class="m-value mono">${rut}</div></div>
+            <div class="m-field"><div class="m-label">Tipo empresa</div><div class="m-value">${p.TipoEmpresa||'—'}</div></div>
+          </div>
+        </div>
+        <div class="json-raw open" style="margin-top:.75rem">${JSON.stringify(p,null,2)}</div>
+      </div>`;
+  } catch(e) {
+    document.getElementById('prov-body').innerHTML = errState(e.message);
+    document.getElementById('prov-msg').textContent = 'Error: ' + e.message;
+  }
+}
+
+async function cargarOrganismos() {
+  document.getElementById('prov-body').innerHTML = skRows(15,2);
+  document.getElementById('prov-msg').textContent = 'Cargando organismos públicos…';
+  try {
+    const r = await fetch(`${API}/organismos`);
+    const d = await r.json();
+    if (!d.ok) throw new Error(d.error);
+    const lista = d.data || [];
+    if (_orgs.length === 0) _orgs = lista;
+    document.getElementById('prov-msg').textContent = `✓ ${lista.length.toLocaleString()} organismos públicos registrados`;
+    document.getElementById('prov-body').innerHTML = `
+      <table>
+        <thead><tr><th>Código</th><th>Nombre del organismo</th></tr></thead>
+        <tbody>${lista.slice(0,400).map(o=>`
+          <tr>
+            <td class="td-code">${o.CodigoEmpresa||o.codigo||'—'}</td>
+            <td class="td-name">${o.NombreEmpresa||o.nombre||'—'}</td>
+          </tr>`).join('')}
+        </tbody>
+      </table>`;
+  } catch(e) {
+    document.getElementById('prov-body').innerHTML = errState(e.message);
+    document.getElementById('prov-msg').textContent = 'Error: ' + e.message;
+  }
+}
+
+// ── Tab switching ─────────────────────────────────────────────
+function switchTab(id, btn) {
+  document.querySelectorAll('.tab').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nb').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + id).classList.add('active');
+  btn.classList.add('active');
+}
+
+// ── Modal ─────────────────────────────────────────────────────
+function closeModal(e) { if(e.target===document.getElementById('overlay')) document.getElementById('overlay').classList.remove('open'); }
+document.addEventListener('keydown', e => { if(e.key==='Escape') document.getElementById('overlay').classList.remove('open'); });
+
+// ── Enter en campos ───────────────────────────────────────────
+['oc-desde','oc-hasta','oc-codigo'].forEach(id => document.getElementById(id)?.addEventListener('keydown', e => { if(e.key==='Enter') buscarOC(); }));
+['lit-desde','lit-hasta','lit-codigo'].forEach(id => document.getElementById(id)?.addEventListener('keydown', e => { if(e.key==='Enter') buscarLit(); }));
+document.getElementById('prov-rut').addEventListener('keydown', e => { if(e.key==='Enter') buscarProv(); });
+
+// Cerrar dropdown al hacer clic fuera
+document.addEventListener('click', e => {
+  ['oc','lit'].forEach(tab => {
+    const box = document.getElementById(`org-box-${tab}`);
+    if (box && !box.contains(e.target))
+      document.getElementById(`org-drop-${tab}`).classList.remove('open');
+  });
+});
+</script>
+</body>
+</html>
